@@ -20,11 +20,58 @@ interface Phone {
   stock?: number | null;
 }
 
+
+// Sorting options shown in the "Sort by" dropdown (added by Aman Kumar)
+const sortOptions = [
+  { value: "featured", label: "Featured" },
+  { value: "price-low", label: "Price: Low to High" },
+  { value: "price-high", label: "Price: High to Low" },
+  { value: "newest", label: "Newest" },
+  { value: "name", label: "Name: A to Z" },
+];
+
+// Turns a release date such as "2025-09-19" into a number so dates can be
+// compared. Missing or unreadable dates become 0, so they go last in "Newest".
+function getReleaseTime(date?: string | null): number {
+  if (!date) return 0;
+
+  const time = Date.parse(date);
+  if (!Number.isNaN(time)) return time;
+
+  const year = date.match(/\d{4}/);
+  return year ? Date.UTC(Number(year[0]), 0) : 0;
+}
+
+// Returns a sorted copy of the phones. Phones without a price always go last.
+function sortPhones(list: Phone[], sortBy: string): Phone[] {
+  const sorted = [...list];
+
+  if (sortBy === "price-low" || sortBy === "price-high") {
+    sorted.sort((a, b) => {
+      if (a.price === null && b.price === null) return 0;
+      if (a.price === null) return 1;
+      if (b.price === null) return -1;
+
+      const difference = Number(a.price) - Number(b.price);
+      return sortBy === "price-low" ? difference : -difference;
+    });
+  } else if (sortBy === "newest") {
+    sorted.sort(
+      (a, b) => getReleaseTime(b.release_date) - getReleaseTime(a.release_date),
+    );
+  } else if (sortBy === "name") {
+    sorted.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  return sorted;
+}
+
 export default function PhonesContent() {
   const [phones, setPhones] = useState<Phone[]>([]);
   const [selectedPhone, setSelectedPhone] = useState<Phone | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+    const [sortBy, setSortBy] = useState("featured");
 
   const searchParams = useSearchParams();
 
@@ -130,6 +177,9 @@ export default function PhonesContent() {
     return matchesBrand && matchesSearch;
   });
 
+  // Sort the filtered phones using the option chosen in the "Sort by" dropdown
+  const sortedPhones = sortPhones(filteredPhones, sortBy);  
+
   const brands = ["Apple", "Samsung", "Google"];
 
   return (
@@ -198,11 +248,28 @@ export default function PhonesContent() {
           </div>
         )}
 
-        {/* Product Count */}
+        {/* Product Count and Sort */}
         {!loading && !error && (
-          <p className="mb-6 text-sm text-slate-500">
-            Showing {filteredPhones.length} smartphones
-          </p>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+            <p className="text-sm text-slate-500">
+              Showing {filteredPhones.length} smartphones
+            </p>
+
+            <label className="flex items-center gap-2 text-sm text-slate-600">
+              Sort by
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="rounded-lg border bg-white px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {sortOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         )}
 
         {/* Empty State */}
@@ -230,7 +297,7 @@ export default function PhonesContent() {
         {/* Product Grid */}
         {!loading && !error && (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filteredPhones.map((phone) => (
+            {sortedPhones.map((phone) => (
               <Link
                 key={phone.id}
                 href={`/phones?phone=${phone.id}`}
