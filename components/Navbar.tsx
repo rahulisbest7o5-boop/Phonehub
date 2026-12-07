@@ -7,6 +7,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import type { User } from "@supabase/supabase-js";
 import { Smartphone, Search, ShoppingCart } from "lucide-react";
 import { useCart } from "./CartProvider";
+import ThemeToggle from "./ThemeToggle";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -105,6 +106,9 @@ export default function Navbar() {
 
         {/* Right Section */}
         <div className="flex items-center gap-4">
+          {/* Dark mode toggle (Aman) */}
+          <ThemeToggle />
+          
           {/* Shopping Cart */}
           <Link
             href="/cart"
