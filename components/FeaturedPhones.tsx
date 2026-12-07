@@ -124,9 +124,11 @@ export default function FeaturedPhones() {
       {!loading && !error && phones.length > 0 && (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {phones.map((phone) => (
-            <article
+            <Link
               key={phone.id}
-              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+              href={`/phones?phone=${phone.id}`}
+              className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+              aria-label={`View details for ${phone.name}`}
             >
               <div className="flex h-56 items-center justify-center overflow-hidden bg-slate-100 p-6">
                 {phone.image_url ? (
@@ -151,7 +153,7 @@ export default function FeaturedPhones() {
                   ${Number(phone.price).toFixed(2)}
                 </p>
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       )}

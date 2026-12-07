@@ -3,39 +3,69 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Smartphone, Search, Loader2 } from "lucide-react";
+import { ArrowLeft, Smartphone, Search, Loader2 } from "lucide-react";
 
 interface Phone {
   id: number;
   name: string;
-  brand: string;
-  price: number;
-  image_url: string;
+  brand: string | null;
+  price: number | null;
+  image_url: string | null;
+  storage?: string | null;
+  camera?: string | null;
+  battery?: string | null;
+  screen?: string | null;
+  release_date?: string | null;
+  stock?: number | null;
 }
 
 export default function PhonesContent() {
   const [phones, setPhones] = useState<Phone[]>([]);
+  const [selectedPhone, setSelectedPhone] = useState<Phone | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const searchParams = useSearchParams();
 
+  const phoneId = searchParams.get("phone");
   const brand = searchParams.get("brand") || "";
   const search = searchParams.get("search") || "";
 
   // Fetch phones from API
   useEffect(() => {
     async function loadPhones() {
+      setLoading(true);
+      setError("");
+      setSelectedPhone(null);
+
       try {
-        const response = await fetch("/api/phones", {
+        const endpoint = phoneId
+          ? `/api/phones/${encodeURIComponent(phoneId)}`
+          : "/api/phones";
+        const response = await fetch(endpoint, {
           cache: "no-store",
         });
 
+        if (response.status === 404 && phoneId) {
+          throw new Error("That phone could not be found.");
+        }
+
         if (!response.ok) {
-          throw new Error("Failed to load smartphones.");
+          throw new Error(
+            phoneId ? "Failed to load phone details." : "Failed to load smartphones.",
+          );
         }
 
         const data = await response.json();
+
+        if (phoneId) {
+          if (!data?.phone) {
+            throw new Error("Invalid phone data returned by the API.");
+          }
+
+          setSelectedPhone(data.phone);
+          return;
+        }
 
         if (Array.isArray(data)) {
           setPhones(data);
@@ -54,7 +84,37 @@ export default function PhonesContent() {
     }
 
     loadPhones();
-  }, []);
+  }, [phoneId]);
+
+  if (phoneId) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-6 py-12">
+        <div className="mx-auto max-w-6xl">
+          <Link
+            href="/phones"
+            className="mb-8 inline-flex items-center gap-2 font-semibold text-blue-600 hover:text-blue-700"
+          >
+            <ArrowLeft size={18} />
+            Back to phones
+          </Link>
+
+          {loading && (
+            <p className="py-24 text-center text-slate-500">
+              Loading phone details...
+            </p>
+          )}
+
+          {error && (
+            <p role="alert" className="rounded-xl bg-red-50 p-5 text-red-600">
+              {error}
+            </p>
+          )}
+
+          {selectedPhone && <PhoneDetails phone={selectedPhone} />}
+        </div>
+      </main>
+    );
+  }
 
   // Filter by brand and search
   const filteredPhones = phones.filter((phone) => {
@@ -170,9 +230,11 @@ export default function PhonesContent() {
         {!loading && !error && (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredPhones.map((phone) => (
-              <div
+              <Link
                 key={phone.id}
-                className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-2 hover:shadow-xl"
+                href={`/phones?phone=${phone.id}`}
+                className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-2 hover:shadow-xl"
+                aria-label={`View details for ${phone.name}`}
               >
                 {/* Product Image */}
                 <div className="flex h-64 items-center justify-center overflow-hidden bg-slate-100 p-6">
@@ -202,11 +264,66 @@ export default function PhonesContent() {
                     ${Number(phone.price).toFixed(2)}
                   </p>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         )}
       </div>
     </main>
+  );
+}
+
+function PhoneDetails({ phone }: { phone: Phone }) {
+  const specifications = [
+    ["Brand", phone.brand],
+    ["Storage", phone.storage],
+    ["Camera", phone.camera],
+    ["Battery", phone.battery],
+    ["Screen", phone.screen],
+    ["Release date", phone.release_date],
+    ["Stock", phone.stock],
+  ].filter(([, value]) => value !== null && value !== undefined && value !== "");
+
+  return (
+    <div className="grid gap-10 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-2 md:p-10">
+      <div className="flex min-h-80 items-center justify-center rounded-xl bg-slate-100 p-8">
+        {phone.image_url ? (
+          <img
+            src={phone.image_url}
+            alt={phone.name}
+            className="max-h-96 w-full object-contain"
+          />
+        ) : (
+          <Smartphone className="h-28 w-28 text-slate-300" />
+        )}
+      </div>
+
+      <div>
+        <span className="rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-600">
+          {phone.brand}
+        </span>
+        <h1 className="mt-5 text-3xl font-bold text-slate-900 md:text-4xl">
+          {phone.name}
+        </h1>
+        {phone.price !== null && (
+          <p className="mt-4 text-3xl font-bold text-slate-900">
+            ${Number(phone.price).toFixed(2)}
+          </p>
+        )}
+
+        {specifications.length > 0 && (
+          <dl className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
+            {specifications.map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-6 py-4">
+                <dt className="font-medium text-slate-600">{label}</dt>
+                <dd className="text-right font-semibold text-slate-900">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </div>
   );
 }
