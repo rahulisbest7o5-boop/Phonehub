@@ -1,5 +1,6 @@
 
 import Link from "next/link";
+import FeaturedPhones from "../components/FeaturedPhones";
 
 export default function Home() {
   const brands = ["Apple", "Samsung", "Google"];
@@ -33,6 +34,8 @@ export default function Home() {
 
         </div>
       </section>
+
+      <FeaturedPhones />
 
       {/* Brands Section */}
       <section className="mx-auto max-w-7xl px-6 py-16">
