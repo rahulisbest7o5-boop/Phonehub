@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 import type { User } from "@supabase/supabase-js";
 import { Smartphone, Search, ShoppingCart } from "lucide-react";
+import { useCart } from "./CartProvider";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -24,6 +25,7 @@ export default function Navbar() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
+  const { itemCount } = useCart();
 
   const [supabase] = useState(() =>
     createBrowserClient(
@@ -106,10 +108,15 @@ export default function Navbar() {
           {/* Shopping Cart */}
           <Link
             href="/cart"
-            aria-label="Shopping cart"
-            className="text-slate-700 transition hover:text-blue-600"
+            aria-label={`Shopping cart, ${itemCount} items`}
+            className="relative text-slate-700 transition hover:text-blue-600"
           >
             <ShoppingCart className="h-7 w-7" />
+            {itemCount > 0 && (
+              <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1 text-xs font-bold text-white">
+                {itemCount}
+              </span>
+            )}
           </Link>
 
           {/* Authentication */}

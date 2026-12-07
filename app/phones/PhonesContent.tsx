@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Smartphone, Search, Loader2 } from "lucide-react";
+import { useCart } from "../../components/CartProvider";
 
 interface Phone {
   id: number;
@@ -274,6 +275,11 @@ export default function PhonesContent() {
 }
 
 function PhoneDetails({ phone }: { phone: Phone }) {
+  const { addItem, isAuthenticated } = useCart();
+  const [adding, setAdding] = useState(false);
+  const [cartError, setCartError] = useState("");
+  const [cartMessage, setCartMessage] = useState("");
+
   const specifications = [
     ["Brand", phone.brand],
     ["Storage", phone.storage],
@@ -283,6 +289,21 @@ function PhoneDetails({ phone }: { phone: Phone }) {
     ["Release date", phone.release_date],
     ["Stock", phone.stock],
   ].filter(([, value]) => value !== null && value !== undefined && value !== "");
+
+  async function handleAddToCart() {
+    setAdding(true);
+    setCartError("");
+    setCartMessage("");
+
+    try {
+      await addItem(phone.id);
+      setCartMessage(`${phone.name} added to your cart.`);
+    } catch (err) {
+      setCartError(err instanceof Error ? err.message : "Unable to add to cart.");
+    } finally {
+      setAdding(false);
+    }
+  }
 
   return (
     <div className="grid gap-10 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-2 md:p-10">
@@ -308,6 +329,39 @@ function PhoneDetails({ phone }: { phone: Phone }) {
         {phone.price !== null && (
           <p className="mt-4 text-3xl font-bold text-slate-900">
             ${Number(phone.price).toFixed(2)}
+          </p>
+        )}
+
+        {isAuthenticated === false ? (
+          <Link
+            href="/login"
+            className="mt-6 inline-block rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+          >
+            Sign in to add to cart
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={adding || phone.stock === 0}
+            className="mt-6 rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {phone.stock === 0
+              ? "Out of stock"
+              : adding
+                ? "Adding..."
+                : "Add to cart"}
+          </button>
+        )}
+
+        {cartError && (
+          <p role="alert" className="mt-3 text-sm text-red-600">
+            {cartError}
+          </p>
+        )}
+        {cartMessage && (
+          <p role="status" className="mt-3 text-sm text-green-700">
+            {cartMessage}
           </p>
         )}
 
