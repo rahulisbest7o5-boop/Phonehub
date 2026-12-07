@@ -1,111 +1,191 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Smartphone, Search, ShoppingCart, Menu, X } from "lucide-react";
+import { createBrowserClient } from "@supabase/ssr";
+import type { User } from "@supabase/supabase-js";
+import { Smartphone, Search, ShoppingCart } from "lucide-react";
+
+const navLinks = [
+  { name: "Home", href: "/" },
+  { name: "All Phones", href: "/phones" },
+  { name: "Apple", href: "/phones?brand=Apple" },
+  { name: "Samsung", href: "/phones?brand=Samsung" },
+  { name: "Google", href: "/phones?brand=Google" },
+  { name: "About", href: "/about" },
+];
 
 export default function Navbar() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [search, setSearch] = useState("");
-
-  const pathname = usePathname();
   const router = useRouter();
+  const pathname = usePathname();
 
-  const links = [
-    { name: "Home", href: "/" },
-    { name: "All Phones", href: "/phones" },
-    { name: "Apple", href: "/phones?brand=Apple" },
-    { name: "Samsung", href: "/phones?brand=Samsung" },
-    { name: "Google", href: "/phones?brand=Google" },
-    { name: "About", href: "/about" },
-  ];
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [error, setError] = useState("");
+
+  const [supabase] = useState(() =>
+    createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    ),
+  );
+
+  // Check authentication status
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      setLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
+  }, [supabase]);
+
+  // Sign out
+  async function handleSignOut() {
+    setError("");
+
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      setError(error.message);
+      return;
+    }
+
+    setUser(null);
+    router.replace("/login");
+    router.refresh();
+  }
+
+  // Search phones
+  function handleSearch(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    if (search.trim()) {
+      router.push(`/phones?search=${encodeURIComponent(search.trim())}`);
+    }
+  }
+
+  const isAdmin = user?.app_metadata?.role === "admin";
 
   return (
-    <header className="sticky top-0 z-50 border-b bg-white shadow-sm">
-      {/* Announcement Bar */}
-      <div className="bg-slate-900 px-4 py-2 text-center text-xs text-white">
-        Discover the latest smartphones at PhoneHub
-      </div>
-
+    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white shadow-sm">
       {/* Main Navbar */}
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 py-4">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-6 px-6 py-4">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2">
-          <Smartphone className="h-8 w-8 text-blue-600" />
+          <Smartphone className="h-9 w-9 text-blue-600" />
 
-          <span className="text-2xl font-bold tracking-tight text-slate-900">
+          <span className="text-2xl font-bold text-slate-900">
             Phone<span className="text-blue-600">Hub</span>
           </span>
         </Link>
 
-        {/* Desktop Search */}
+        {/* Search Bar */}
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            router.push(`/phones?search=${encodeURIComponent(search)}`);
-          }}
-          className="hidden max-w-lg flex-1 items-center gap-3 rounded-xl bg-slate-100 px-4 py-3 lg:flex"
+          onSubmit={handleSearch}
+          className="hidden max-w-xl flex-1 items-center gap-3 rounded-xl bg-slate-100 px-4 py-3 md:flex"
         >
           <Search className="h-5 w-5 text-slate-500" />
 
           <input
             type="search"
-            aria-label="Search smartphones"
-            placeholder="Search smartphones..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search smartphones..."
+            aria-label="Search smartphones"
             className="w-full bg-transparent text-sm text-slate-900 outline-none"
           />
         </form>
 
-        {/* Desktop Actions */}
-        <div className="hidden items-center gap-4 md:flex">
+        {/* Right Section */}
+        <div className="flex items-center gap-4">
+          {/* Shopping Cart */}
           <Link
             href="/cart"
             aria-label="Shopping cart"
-            className="rounded-lg p-2 text-slate-700 transition hover:bg-slate-100"
+            className="text-slate-700 transition hover:text-blue-600"
           >
-            <ShoppingCart className="h-6 w-6" />
+            <ShoppingCart className="h-7 w-7" />
           </Link>
 
-          <Link
-            href="/login"
-            className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
-          >
-            Login
-          </Link>
+          {/* Authentication */}
+          {loading ? (
+            <div className="h-11 w-32 animate-pulse rounded-lg bg-slate-100" />
+          ) : user ? (
+            <div className="flex items-center gap-3 border-l border-slate-200 pl-4">
+              {/* Profile Avatar */}
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-xl font-bold text-blue-600">
+                {user.email?.charAt(0).toUpperCase() || "U"}
+              </div>
 
-          <Link
-            href="/signup"
-            className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
-          >
-            Sign Up
-          </Link>
+              {/* User Information */}
+              <div className="hidden lg:block">
+                <p className="max-w-52 truncate text-sm font-semibold text-slate-900">
+                  {user.email}
+                </p>
+
+                <span
+                  className={`mt-1 inline-block rounded-full px-3 py-1 text-xs font-medium ${
+                    isAdmin
+                      ? "bg-blue-100 text-blue-700"
+                      : "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {isAdmin ? "Admin" : "User"}
+                </span>
+              </div>
+
+              {/* Sign Out */}
+              <button
+                onClick={handleSignOut}
+                className="whitespace-nowrap rounded-xl border border-blue-600 px-5 py-3 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
+              >
+                Sign Out
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3">
+              {/* Login */}
+              <Link
+                href="/login"
+                className="rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+              >
+                Login
+              </Link>
+
+              {/* Sign Up */}
+              <Link
+                href="/signup"
+                className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+              >
+                Sign Up
+              </Link>
+            </div>
+          )}
         </div>
-
-        {/* Mobile Menu Button */}
-        <button
-          onClick={() => setIsOpen(!isOpen)}
-          aria-label="Toggle navigation"
-          aria-expanded={isOpen}
-          className="text-slate-900 md:hidden"
-        >
-          {isOpen ? <X size={28} /> : <Menu size={28} />}
-        </button>
       </div>
 
-      {/* Desktop Navigation Links */}
-      <nav className="hidden border-t border-slate-100 md:block">
-        <div className="mx-auto flex max-w-7xl items-center justify-center gap-8 px-6">
-          {links.map((link) => (
+      {error && (
+        <p role="alert" className="px-6 pb-3 text-center text-sm text-red-600">
+          {error}
+        </p>
+      )}
+
+      {/* Navigation Links */}
+      <nav className="border-t border-slate-100">
+        <div className="mx-auto flex max-w-7xl items-center justify-center gap-8 overflow-x-auto px-6">
+          {navLinks.map((link) => (
             <Link
-              key={link.href}
+              key={link.name}
               href={link.href}
-              className={`border-b-2 py-4 text-sm font-semibold transition ${
+              className={`whitespace-nowrap border-b-2 py-4 text-sm font-medium transition ${
                 pathname === link.href
                   ? "border-blue-600 text-blue-600"
-                  : "border-transparent text-slate-600 hover:border-blue-600 hover:text-blue-600"
+                  : "border-transparent text-slate-600 hover:text-blue-600"
               }`}
             >
               {link.name}
@@ -113,69 +193,6 @@ export default function Navbar() {
           ))}
         </div>
       </nav>
-
-      {/* Mobile Navigation */}
-      {isOpen && (
-        <nav className="space-y-4 border-t px-6 py-5 md:hidden">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              router.push(`/phones?search=${encodeURIComponent(search)}`);
-              setIsOpen(false);
-            }}
-            className="flex items-center gap-3 rounded-lg bg-slate-100 p-3"
-          >
-            <Search size={20} className="text-slate-500" />
-
-            <input
-              type="search"
-              aria-label="Search smartphones"
-              placeholder="Search smartphones..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-transparent text-slate-900 outline-none"
-            />
-          </form>
-
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setIsOpen(false)}
-              className="block font-medium text-slate-700 hover:text-blue-600"
-            >
-              {link.name}
-            </Link>
-          ))}
-
-          <Link
-            href="/cart"
-            onClick={() => setIsOpen(false)}
-            className="flex items-center gap-2 text-slate-700"
-          >
-            <ShoppingCart size={20} />
-            Shopping Cart
-          </Link>
-
-          <div className="flex gap-3 border-t pt-4">
-            <Link
-              href="/login"
-              onClick={() => setIsOpen(false)}
-              className="flex-1 rounded-lg border py-3 text-center font-semibold text-slate-700"
-            >
-              Login
-            </Link>
-
-            <Link
-              href="/signup"
-              onClick={() => setIsOpen(false)}
-              className="flex-1 rounded-lg bg-blue-600 py-3 text-center font-semibold text-white"
-            >
-              Sign Up
-            </Link>
-          </div>
-        </nav>
-      )}
     </header>
   );
 }
