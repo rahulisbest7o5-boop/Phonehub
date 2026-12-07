@@ -21,10 +21,15 @@ export async function GET() {
       throw error;
     }
 
+    const phonesWithBrand = phones.map((phone) => ({
+      ...phone,
+      brand: phone.brand ?? phone.manufacturer ?? "",
+    }));
+
     return NextResponse.json({
       success: true,
-      total: phones.length,
-      phones,
+      total: phonesWithBrand.length,
+      phones: phonesWithBrand,
     });
   } catch (error) {
     console.error("Error loading phones:", error);
