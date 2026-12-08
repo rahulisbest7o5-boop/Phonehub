@@ -5,7 +5,12 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 import type { User } from "@supabase/supabase-js";
-import { Smartphone, Search, ShoppingCart } from "lucide-react";
+import {
+  Smartphone,
+  Search,
+  ShoppingCart,
+  LayoutDashboard,
+} from "lucide-react";
 import { useCart } from "./CartProvider";
 import ThemeToggle from "./ThemeToggle";
 
@@ -26,6 +31,7 @@ export default function Navbar() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
+
   const { itemCount } = useCart();
 
   const [supabase] = useState(() =>
@@ -35,7 +41,7 @@ export default function Navbar() {
     ),
   );
 
-  // Check authentication status
+  // Check authentication status.
   useEffect(() => {
     const {
       data: { subscription },
@@ -47,7 +53,7 @@ export default function Navbar() {
     return () => subscription.unsubscribe();
   }, [supabase]);
 
-  // Sign out
+  // Sign out the current user.
   async function handleSignOut() {
     setError("");
 
@@ -63,7 +69,7 @@ export default function Navbar() {
     router.refresh();
   }
 
-  // Search phones
+  // Search smartphones.
   function handleSearch(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -72,12 +78,13 @@ export default function Navbar() {
     }
   }
 
+  // Check administrator access.
   const isAdmin = user?.app_metadata?.role === "admin";
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white shadow-sm">
       {/* Main Navbar */}
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-6 px-6 py-4">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2">
           <Smartphone className="h-9 w-9 text-blue-600" />
@@ -90,7 +97,7 @@ export default function Navbar() {
         {/* Search Bar */}
         <form
           onSubmit={handleSearch}
-          className="hidden max-w-xl flex-1 items-center gap-3 rounded-xl bg-slate-100 px-4 py-3 md:flex"
+          className="order-last flex w-full items-center gap-3 rounded-xl bg-slate-100 px-4 py-3 lg:order-none lg:max-w-xl lg:flex-1"
         >
           <Search className="h-5 w-5 text-slate-500" />
 
@@ -105,10 +112,10 @@ export default function Navbar() {
         </form>
 
         {/* Right Section */}
-        <div className="flex items-center gap-4">
-          {/* Dark mode toggle (Aman) */}
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Dark Mode Toggle */}
           <ThemeToggle />
-          
+
           {/* Shopping Cart */}
           <Link
             href="/cart"
@@ -116,6 +123,7 @@ export default function Navbar() {
             className="relative text-slate-700 transition hover:text-blue-600"
           >
             <ShoppingCart className="h-7 w-7" />
+
             {itemCount > 0 && (
               <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1 text-xs font-bold text-white">
                 {itemCount}
@@ -127,15 +135,15 @@ export default function Navbar() {
           {loading ? (
             <div className="h-11 w-32 animate-pulse rounded-lg bg-slate-100" />
           ) : user ? (
-            <div className="flex items-center gap-3 border-l border-slate-200 pl-4">
+            <div className="flex flex-wrap items-center gap-3 border-l border-slate-200 pl-4">
               {/* Profile Avatar */}
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-xl font-bold text-blue-600">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-lg font-bold text-blue-600">
                 {user.email?.charAt(0).toUpperCase() || "U"}
               </div>
 
               {/* User Information */}
-              <div className="hidden lg:block">
-                <p className="max-w-52 truncate text-sm font-semibold text-slate-900">
+              <div className="hidden xl:block">
+                <p className="max-w-40 truncate text-sm font-semibold text-slate-900">
                   {user.email}
                 </p>
 
@@ -150,10 +158,26 @@ export default function Navbar() {
                 </span>
               </div>
 
+              {/* Admin Dashboard */}
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-3 text-sm font-semibold text-white transition ${
+                    pathname.startsWith("/admin")
+                      ? "bg-blue-800"
+                      : "bg-blue-600 hover:bg-blue-700"
+                  }`}
+                >
+                  <LayoutDashboard className="h-5 w-5" />
+                  <span>Admin Dashboard</span>
+                </Link>
+              )}
+
               {/* Sign Out */}
               <button
+                type="button"
                 onClick={handleSignOut}
-                className="whitespace-nowrap rounded-xl border border-blue-600 px-5 py-3 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
+                className="whitespace-nowrap rounded-xl border border-blue-600 px-4 py-3 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
               >
                 Sign Out
               </button>
@@ -180,6 +204,7 @@ export default function Navbar() {
         </div>
       </div>
 
+      {/* Error Message */}
       {error && (
         <p role="alert" className="px-6 pb-3 text-center text-sm text-red-600">
           {error}
@@ -188,7 +213,7 @@ export default function Navbar() {
 
       {/* Navigation Links */}
       <nav className="border-t border-slate-100">
-        <div className="mx-auto flex max-w-7xl items-center justify-center gap-8 overflow-x-auto px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-start gap-8 overflow-x-auto px-6 md:justify-center">
           {navLinks.map((link) => (
             <Link
               key={link.name}
