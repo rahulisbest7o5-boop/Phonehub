@@ -74,7 +74,7 @@ async function ProtectedAdminLayout({ children }: { children: ReactNode }) {
             </Link>
 
             <Link
-              href="/admin#orders"
+              href="/admin/orders"
               className="rounded-lg px-4 py-3 font-medium transition hover:bg-slate-800"
             >
               Order Tracker

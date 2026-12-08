@@ -17,7 +17,7 @@ export async function POST() {
 
     // Process checkout and reduce stock.
     const { data, error } = await supabase.rpc(
-      "checkout_cart"
+      "complete_demo_checkout"
     );
 
     if (error) {
@@ -51,6 +51,7 @@ export async function POST() {
     revalidatePath("/phones");
     revalidatePath("/cart");
     revalidatePath("/admin");
+    revalidatePath("/admin/orders");
     revalidatePath("/admin/phones");
 
     // Return checkout information.
