@@ -21,10 +21,7 @@ function getOrderItemSummary(items: unknown) {
           ? (record.phone as Record<string, unknown>)
           : null;
       const name =
-        record.name ??
-        record.phone_name ??
-        record.product_name ??
-        phone?.name;
+        record.name ?? record.phone_name ?? record.product_name ?? phone?.name;
       const quantity = record.quantity;
 
       if (typeof name !== "string") return null;
@@ -68,7 +65,7 @@ function getStatusClasses(status: string) {
 export default function OrderTable({ orders }: { orders: OrderRecord[] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] text-left text-sm">
+      <table className="w-full min-w-160 text-left text-sm">
         <thead className="bg-slate-50 text-slate-600">
           <tr>
             <th scope="col" className="px-6 py-3 font-semibold">
