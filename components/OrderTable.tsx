@@ -44,6 +44,10 @@ function getOrderItemSummary(items: unknown) {
     : visibleNames;
 }
 
+function getOrderReference(id: string | number) {
+  return `PH-${String(id).replace(/-/g, "").slice(0, 12).toUpperCase()}`;
+}
+
 function getStatusClasses(status: string) {
   switch (status.toLowerCase()) {
     case "pending":
@@ -84,10 +88,11 @@ export default function OrderTable({ orders }: { orders: OrderRecord[] }) {
         <tbody className="divide-y divide-slate-100">
           {orders.map((order) => {
             const status = order.status || "Unknown";
+            const reference = getOrderReference(order.id);
             return (
               <tr key={order.id}>
                 <td className="px-6 py-4 font-medium text-slate-900">
-                  #{String(order.id).slice(0, 8)}
+                  {reference}
                 </td>
                 <td className="px-6 py-4 text-slate-600">
                   {new Date(order.created_at).toLocaleString()}

@@ -2,6 +2,18 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getAuthenticatedCartClient } from "../../../../utils/cart-server";
 
+function checkoutError(message: string, status: number) {
+  return NextResponse.json(
+    {
+      error:
+        process.env.NODE_ENV === "development"
+          ? message
+          : "Unable to complete demo checkout.",
+    },
+    { status },
+  );
+}
+
 export async function POST() {
   try {
     const { supabase, user } =
@@ -40,10 +52,7 @@ export async function POST() {
         );
       }
 
-      return NextResponse.json(
-        { error: "Unable to complete demo checkout." },
-        { status: 500 }
-      );
+      return checkoutError(error.message, 500);
     }
 
     // Refresh affected pages.
@@ -63,9 +72,9 @@ export async function POST() {
       error
     );
 
-    return NextResponse.json(
-      { error: "Unable to complete demo checkout." },
-      { status: 500 }
+    return checkoutError(
+      error instanceof Error ? error.message : "Unable to complete demo checkout.",
+      500,
     );
   }
 }
