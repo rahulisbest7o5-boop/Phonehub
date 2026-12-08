@@ -97,7 +97,7 @@ export default function Navbar() {
         {/* Search Bar */}
         <form
           onSubmit={handleSearch}
-          className="order-last flex w-full items-center gap-3 rounded-xl bg-slate-100 px-4 py-3 lg:order-none lg:max-w-xl lg:flex-1"
+          className="order-last flex w-full items-center gap-3 rounded-xl bg-slate-100 px-4 py-3 lg:order-0 lg:max-w-xl lg:flex-1"
         >
           <Search className="h-5 w-5 text-slate-500" />
 
